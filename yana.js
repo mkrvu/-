@@ -1,5 +1,6 @@
 /* Яна. Контур снят с картинки агента (112 лучей), глаза той же формы, рот дорисован.
    Состояние меняется плавно: Y.s — что сейчас происходит, время в секундах performance.now()/1000. */
+import{level}from'./voice.js';
 const HALF=[222,221,220,218,214,209,201,194,188,184,184,186,190,197,205,212,218,222,224,225,224,221,217,212,204,199,194,194,197,204,212,220,226,231,233,233,233,230,226,218,211,205,202,204,210,216,221,225,228,227,226,222,217,210,203,198,196];
 const R=Array.from({length:112},(_,i)=>HALF[i<57?i:112-i]),MEAN=R.reduce((a,b)=>a+b)/112;
 /* глаз слева: 12 точек, одинаковый порядок во всех видах, поэтому один вид перетекает в другой */
@@ -20,7 +21,7 @@ const f=v=>v.toFixed(1),smooth=p=>{const L=p.length,mid=(a,b)=>[(a[0]+b[0])/2,(a
 function step(t){const dt=Math.min(.06,t-last);last=t;const k=v=>1-Math.exp(-dt*v),mix=(a,b,z)=>a+(b-a)*z,rage=t<s.rage,glad=!rage&&t<s.glad,cross=!rage&&t<s.cross,st=rage?'rage':glad?'glad':cross?'flat':s.ear?'open':'calm';
  const E=EYE[st],q=k(rage?26:14);c.eye.forEach((p,i)=>{p[0]=mix(p[0],E[i][0],q);p[1]=mix(p[1],E[i][1],q)});
  /* речь: рот открывается и закрывается случайными слогами */
- const talk=t<s.talk;if(t>evT){evT=t+.07+Math.random()*.05;ev=talk?(ev>.45?Math.random()*.35:.55+Math.random()*.45):0}c.tk=mix(c.tk,ev,k(30));
+ const talk=t<s.talk;if(t>evT){evT=t+.07+Math.random()*.05;ev=talk?(ev>.45?Math.random()*.35:.55+Math.random()*.45):0}const lv=level();if(lv!=null)ev=lv;/* записанный голос: рот по громкости */c.tk=mix(c.tk,ev,k(30));
  const M=[...MOUTH[cross?'sad':st]];if(rage){M[1]*=talk?.55+.5*c.tk:.9}else if(talk){M[1]=glad?18+c.tk*38:c.tk*34;if(!glad){M[0]=30-c.tk*7;M[2]=cross?-8:6}}M.forEach((v,i)=>c.m[i]=mix(c.m[i],v,k(rage?26:20)));
  c.sp=mix(c.sp,rage?1:0,k(rage?22:7));c.tilt=mix(c.tilt,s.ear?9:0,k(7));c.lx=mix(c.lx,s.look*16,k(8));
  /* тело: дышит, лепестки в гневе вытягиваются в шипы */
