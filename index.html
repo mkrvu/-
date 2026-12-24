@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Людвиг учит играть</title>
+<meta name="claude:search" content="Кликабельный прототип ИИ-репетитора по фортепиано. Бетховен стоит за роялем, разговаривает с учеником, узнаёт уровень, предлагает программу, показывает пальцы на клавишах и ругается на ошибки. Экран меняет цвет вместе с настроением аватара. Работает на телефоне вертикально и боком, есть автоматический ролик для съёмки.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@400;600;800;900&display=swap">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<div id="frame"><div id="app" data-mood="calm" data-view="hello">
+ <header>
+  <button id="menu" class="ic" aria-label="Что умеет Людвиг"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></svg></button>
+  <button id="vol" class="ic" aria-label="Голос" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
+ </header>
+ <section id="ava"><div id="rays"></div><div id="beet"></div><p id="cap" aria-live="polite"></p></section>
+ <section id="desk"><div id="body"></div><div id="ask"></div></section>
+ <section id="piano"><div id="prog" role="progressbar" aria-label="Пройдено"></div><div id="keys"></div><svg id="hands" aria-hidden="true"></svg></section>
+ <div id="shade" hidden></div><aside id="sheet" hidden role="dialog" aria-modal="true"></aside>
+</div></div>
+<button id="turn"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.400-5.700M20.500 3.500v4.300h-4.300"/></svg><span>Повернуть телефон</span></button>
+<script src="beethoven.js"></script><script src="clef.js"></script><script src="pieces.js"></script><script src="app.js"></script>
+</body></html>
