@@ -121,7 +121,7 @@ function listen(){const c=E.ctx(),t=c.currentTime,P=G;pm.Q.getFloatFrequencyData
  if(beat){pm.e={t:t-.025,i:P.i,P,b:null,c:0,n:0};pm.heard=t}else if(t-pm.heard>12){pm.heard=t;speak('Плохо слышу. Поставь телефон ближе к пианино. Жду: '+P.s[P.i].map(n=>n.nm).join(', ')+'.')}
  const e=pm.e;if(!e)return;const dt=t-e.t,g=P.s[P.i];if(e.P!==P||e.i!==P.i||dt>.6){pm.e=null;return}if(dt<(g.length>1?.15:.1)||e.n++%2)return;pm.A.getFloatTimeDomainData(pm.x);const sr=c.sampleRate,len=Math.round(dt*sr),w=[...new Set(g.map(n=>n.m))],h=hear(pm.x,pm.x.length-len,len,sr,w);
  const again=pm.ok&&pm.ok.P===P&&e.t-pm.ok.t<Math.min(.32,.8*Math.max(.12,(g[0].t-pm.ok.at)||1));/* один удар детектор иногда слышит дважды */
- for(const m of h.ok)if(P.need.has(m)&&!(again&&pm.ok.m.has(m))){if(!again||!pm.ok.m.size||pm.ok.i!==P.i)pm.ok={P,i:P.i,t:e.t,at:g[0].t,m:new Set()};pm.ok.m.add(m);hit(m,'mic');if(G!==P||P.i!==e.i){if(pm)pm.e=null;return}}
+ for(const m of h.ok)if(P.need.has(m)&&!(again&&(pm.ok.m.has(m)||dt<.2||h.best!==m&&g.length<2))){if(!again||!pm.ok.m.size||pm.ok.i!==P.i)pm.ok={P,i:P.i,t:e.t,at:g[0].t,m:new Set()};pm.ok.m.add(m);hit(m,'mic');if(G!==P||P.i!==e.i){if(pm)pm.e=null;return}}
  let b=h.extra;if(b==null&&!h.ok.length&&h.sure>.5&&h.best!==null){b=h.best;if([12,19,24].includes(Math.abs(b-g.reduce((x,n)=>Math.abs(n.m-b)%12===0?n.m:x,g[0].m)))&&(g.length>1||(P.s[P.i-1]||[]).some(n=>n.m===b)))return;if(b<57&&w.some(m=>m<48&&Math.abs(m-b)===12))return}
  if(b!=null&&!w.includes(b)){if(b===e.b)e.c++;else{e.b=b;e.c=1}}if(e.c>=3&&dt>.24&&!again&&!loud){pm.e=null;return wrong(b)}
  if(dt>.5&&h.extra==null&&g.length>2&&P.need.size===1&&h.ok.length){pm.e=null;hit([...P.need][0],'mic')}}
