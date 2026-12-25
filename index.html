@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Яна учит играть</title><meta name="theme-color" content="#9fc3ff">
+<title>Яна учит играть</title><meta name="theme-color" content="#ffffff">
 <meta name="description" content="Яна учит играть на фортепиано: слушает твоё пианино через микрофон, показывает пальцы на клавишах и орёт на ошибки.">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -11,12 +11,14 @@
 <div id="frame"><div id="app" data-mood="calm" data-view="hello">
  <header>
   <button id="menu" class="ic" aria-label="Что умеет Яна"><svg viewBox="0 0 24 24"><path d="M4 8h16M4 16h10"/></svg></button>
+  <div id="prog" role="progressbar" aria-label="Пройдено"></div>
   <div><button id="vol" class="ic" aria-label="Голос Яны" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500z"/><path class="on" d="M15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5M21 9.500l-5 5"/></svg></button>
   <button id="mic" class="ic" aria-label="Сказать Яне"><svg viewBox="0 0 24 24"><rect x="9" y="2.500" width="6" height="11.500" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.500"/></svg></button></div>
  </header>
- <section id="ava"><div id="rays"></div><div id="who"></div><p id="cap" aria-live="polite"></p></section>
- <section id="desk"><div id="ask"></div><div id="body"></div></section>
- <section id="piano"><div id="prog" role="progressbar" aria-label="Пройдено"></div><div id="keys"><div id="kin"></div></div><svg id="hands" aria-hidden="true"><g id="hin"></g></svg></section>
+ <section id="ava"><div id="who"></div><p id="cap" aria-live="polite"></p></section>
+ <section id="desk"><div id="body"></div></section>
+ <section id="piano"><div id="keys"><div id="kin"></div></div><svg id="hands" aria-hidden="true"><g id="hin"></g></svg></section>
+ <div id="ask"></div>
  <div id="shade" hidden></div><aside id="sheet" hidden role="dialog" aria-modal="true"></aside>
 </div></div>
 <button id="turn"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.400-5.700M20.500 3.500v4.300h-4.300"/></svg><span>Повернуть телефон</span></button>

@@ -25,7 +25,7 @@ function step(t){const dt=Math.min(.06,t-last);last=t;const k=v=>1-Math.exp(-dt*
  const M=[...MOUTH[cross?'sad':st]];if(rage){M[1]*=talk?.55+.5*c.tk:.9}else if(talk){M[1]=glad?18+c.tk*38:c.tk*34;if(!glad){M[0]=30-c.tk*7;M[2]=cross?-8:6}}M.forEach((v,i)=>c.m[i]=mix(c.m[i],v,k(rage?26:20)));
  c.sp=mix(c.sp,rage?1:0,k(rage?22:7));c.tilt=mix(c.tilt,s.ear?9:0,k(7));c.lx=mix(c.lx,s.look*16,k(8));
  /* тело: дышит, лепестки в гневе вытягиваются в шипы */
- const P=[],br=Math.sin(t*1.9)*2.2;for(let i=0;i<112;i++){const a=-Math.PI/2+i/112*2*Math.PI,w=Math.sin(t*2.3+i*.337)*2.4*(1-c.sp),j=c.sp*Math.sin(t*61+i*2.1)*2.5,r=MEAN+(R[i]-MEAN)*(1+c.sp*1.15)+br+w+j;P.push([320+Math.cos(a)*r,325+Math.sin(a)*r])}n.ybody.setAttribute('d',smooth(P));
+ const P=[],br=Math.sin(t*1.9)*2.2;for(let i=0;i<112;i++){const a=-Math.PI/2+i/112*2*Math.PI,w=Math.sin(t*2.3+i*.337)*2.4*(1-c.sp),j=c.sp*Math.sin(t*61+i*2.1)*2.5,r=MEAN+(R[i]-MEAN)*(1+c.sp*1.15)+br+w+j;P.push([320+Math.cos(a)*r,325+Math.sin(a)*r])}n.ybody.setAttribute('d',smooth(P));const hue=`rgb(255 ${Math.round(204-c.sp*82)} ${Math.round(22+c.sp*12)})`;if(hue!==c.hue)n.ybody.setAttribute('fill',c.hue=hue);/* в гневе краснеет */
  const hop=t<s.hop?Math.sin((s.hop-t)/.36*Math.PI):0,no=t<s.no?Math.sin(t*24)*15:0,jx=c.sp*Math.sin(t*47)*4,jy=c.sp*Math.cos(t*53)*4,sq=1+hop*.05+(talk?c.tk*.018:0);
  n.yb.setAttribute('transform',`translate(${f(jx)} ${f(jy-hop*22)}) rotate(${f(c.tilt+Math.sin(t*1.1)*1.6+(glad?Math.sin(t*7)*4:0))} 320 540) translate(320 540) scale(${(2-sq).toFixed(3)} ${sq.toFixed(3)}) translate(-320 -540)`);
  if(t>blink+.13)blink=t+2+Math.random()*3;const bl=t>blink&&!rage&&!glad?.12:1;
