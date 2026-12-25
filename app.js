@@ -37,42 +37,52 @@ const TXT={
 /* ---------- клавиатура: все 88 клавиш, экран показывает нужный кусок ---------- */
 const WI=new Map();{let i=0;for(let m=21;m<=108;m++)if(!blk(m))WI.set(m,i++);let h='';for(let m=21;m<=108;m++)h+=blk(m)?`<button class="b" data-m="${m}" style="--i:${WI.get(m-1)+1}" aria-label="${nm(m)}"></button>`:`<button class="w" data-m="${m}" style="--i:${WI.get(m)}" aria-label="${nm(m)}"></button>`;kin.innerHTML=h}
 const K={kw:48,off:0,x0:0,W:0},wx=m=>blk(m)?WI.get(m-1)+1:WI.get(m)+.5,wide=()=>app.clientWidth>app.clientHeight,key=m=>kin.querySelector(`[data-m="${m}"]`);
-function setRange(lo,hi){const pl=app.dataset.view==='play',w=wide(),W=K.W=app.clientWidth;K.x0=pl&&w?W*.38:0;if(!pl){lo=w?48:60;hi=72}const RW=W-K.x0,mx=W/(w?19:8);while(blk(lo))lo--;while(blk(hi))hi++;let a=WI.get(lo);const n=WI.get(hi)-a+1,room=RW/mx;if(n<=room){const c=WI.get(lo-lo%12<21?lo:lo-lo%12);if(WI.get(hi)-c+1<=room)a=c;else a=Math.max(0,a-(room-n)/2)}
- K.kw=clamp(RW/Math.max(n,room),w?27:25,mx);K.fit=n*K.kw<=RW+2;pan(K.fit?a:Math.max(0,a-.5));app.style.setProperty('--kw',K.kw+'px');label();drawHands()}
+function setRange(lo,hi){const pl=app.dataset.view==='play',w=wide(),W=K.W=app.clientWidth;K.x0=pl&&w?W*.38:0;if(!pl){lo=w?48:60;hi=72}const RW=W-K.x0,mx=W/(w?20:8);while(blk(lo))lo--;while(blk(hi))hi++;let a=WI.get(lo);const n=WI.get(hi)-a+1,room=RW/mx;if(n<=room){const c=WI.get(lo-lo%12<21?lo:lo-lo%12);if(WI.get(hi)-c+1<=room)a=c;else a=Math.max(0,a-(room-n)/2)}
+ K.kw=clamp(RW/Math.max(n,room),w?26:22,mx);K.fit=n*K.kw<=RW+2;pan(K.fit?a:Math.max(0,a-.5));app.style.setProperty('--kw',K.kw+'px');label();drawHands()}
 function pan(a){K.off=Math.min(a*K.kw-K.x0,52*K.kw-K.W);const t=`translateX(${-K.off}px)`;kin.style.transform=hin.style.transform=t;const l=$('#lin');if(l)l.style.transform=`translateX(${-K.off-(l.dx||0)}px)`}
 /* если отрывок шире экрана, клавиатура едет за руками */
-function follow(ns){if(K.fit||!ns.length)return;const a=Math.min(...ns.map(n=>wx(n.m))),b=Math.max(...ns.map(n=>wx(n.m))),v=(K.W-K.x0)/K.kw,s=(K.off+K.x0)/K.kw;if(a<s+1||b>s+v-1)pan(Math.max(0,(a+b)/2-v/2))}
-function label(){const p=app.dataset.view==='play';kin.querySelectorAll('.w').forEach(k=>{const m=+k.dataset.m;k.textContent=!p?'':S.names&&!G?.noNames&&K.kw>=25||m%12===0?nm(m):''});app.classList.toggle('tight',K.kw<40)}
+function follow(ns){if(K.fit||!ns.length)return;const v=(K.W-K.x0)/K.kw,X=ns.map(n=>wx(n.m)),C=S.fing?ns.map(n=>SH[n.h].find(x=>x.n.includes(n))?.c).filter(c=>c!=null):[];let a=Math.min(...X)-1,b=Math.max(...X)+1;if(C.length){const a1=Math.min(a,...C.map(c=>c-2.4)),b1=Math.max(b,...C.map(c=>c+2.4));if(b1-a1<=v){a=a1;b=b1}}const s=(K.off+K.x0)/K.kw;if(a<s-.05||b>s+v+.05)pan(Math.max(0,(a+b)/2-v/2))}
+function label(){const p=app.dataset.view==='play';kin.querySelectorAll('.w').forEach(k=>{const m=+k.dataset.m;k.textContent=!p?'':S.names&&!G?.noNames&&K.kw>=22||m%12===0?nm(m):''});app.classList.toggle('tight',K.kw<40)}
 let want=[];const paint=(ns=[])=>{kin.querySelectorAll('.want').forEach(k=>k.classList.remove('want','l'));want=ns;for(const n of ns){const k=key(n.m);k?.classList.add('want');if(n.h==='L')k?.classList.add('l')}};
 const flash=(m,c,ms=420)=>{const k=key(m);if(!k)return;k.classList.add(c);setTimeout(()=>k.classList.remove(c),ms)};
 
-/* ---------- руки: пальцы настоящие, из подбора движка ---------- */
+/* ---------- руки ----------
+   Рука постоянного размера едет туда, где нужна нота. На клавише стоит только тот палец, который играет
+   (номера пальцев из подбора движка), остальные расслаблены. Длины в долях ширины пальца, ширина пальца в долях клавиши. */
 let SH={R:[],L:[]},ALLS=[],at=0,act=true,sus=false;/* sus: Яна играет сама, долгую ноту палец держит */
-const setHands=steps=>{at=0;ALLS=steps;for(const h of['R','L'])SH[h]=steps.map((g,i)=>({i,n:g.filter(n=>n.h===h&&n.f)})).filter(x=>x.n.length)};
-function tips(h,i){const a=SH[h];if(!a.length)return null;let j=a.findLastIndex(x=>x.i<=i);if(j<0)j=0;const T=sus&&ALLS[i]?.[0].t,on=act&&(a[j].i===i||sus&&a[j].n.some(n=>n.e>T+.05)),sg=h==='R'?1:-1,p={};const fits=(f,m)=>Object.entries(p).every(([g,q])=>{const d=(wx(m)-wx(q.m))*sg*Math.sign(f-g),s=Math.abs(f-g);return d>=.75*s&&d<=1.45*s+.3});
- for(const n of a[j].n)p[n.f]={m:n.m,on};for(let k=1;k<6;k++)for(const x of[a[j+k],a[j-k]])for(const n of x?.n||[])if(!p[n.f]&&fits(n.f,n.m))p[n.f]={m:n.m};
- const kn=Object.keys(p).map(Number);return[1,2,3,4,5].map(f=>{if(p[f])return{f,x:wx(p[f].m),b:p[f].on&&blk(p[f].m),on:p[f].on};const l=Math.max(...kn.filter(g=>g<f)),r=Math.min(...kn.filter(g=>g>f)),X=g=>wx(p[g].m);return{f,x:isFinite(l)&&isFinite(r)?X(l)+(X(r)-X(l))*(f-l)/(r-l):isFinite(l)?X(l)+(f-l)*sg:X(r)-(r-f)*sg}})}
-/* рука плавно переезжает: показанное положение догоняет нужное */
+const REST={1:-1.95,2:-1,3:0,4:.98,5:1.9},LAZY=.3,REACH=2.7;/* где лежат кончики относительно среднего пальца, в клавишах; насколько палец тянется вбок сам, без руки */
+const setHands=steps=>{at=0;ALLS=steps;for(const h of['R','L']){const sg=h==='R'?1:-1;let c=null;SH[h]=steps.map((g,i)=>({i,n:g.filter(n=>n.h===h&&n.f)})).filter(x=>x.n.length);
+ for(const x of SH[h]){let d=x.n.map(n=>wx(n.m)-REST[n.f]*sg);if(Math.max(...d)-Math.min(...d)>2*REACH){const near=v=>d.filter(u=>Math.abs(u-v)<=REACH);d=d.map(near).sort((p,q)=>q.length-p.length)[0];x.n=x.n.filter(n=>d.includes(wx(n.m)-REST[n.f]*sg))}const lo=Math.min(...d),hi=Math.max(...d),mid=(lo+hi)/2;c=c===null||hi-lo>2*LAZY?mid:clamp(c,hi-LAZY,lo+LAZY);x.c=c}}};
+/* поза: центр руки и пальцы, которые сейчас на клавишах */
+function pose(h,i){const a=SH[h];if(!a.length)return null;let j=a.findLastIndex(x=>x.i<=i);if(j<0)j=0;const p=a[j],on={},T=ALLS[i]?.[0].t??0;if(act&&(p.i===i||sus))for(const n of p.n)if(p.i===i||n.e>T+.05)on[n.f]=n.m;
+ if(sus)for(let k=j-1;k>=0&&k>j-6;k--)for(const n of a[k].n)if(n.e>T+.05&&!on[n.f]&&!Object.values(on).includes(n.m)&&Math.abs(wx(n.m)-p.c-REST[n.f]*(h==='R'?1:-1))<1.6)on[n.f]=n.m;return{c:p.c,on}}
 const HP={R:null,L:null};let hraf=0;
-function drawHands(){const Kh=kin.clientHeight,H=$('#piano').clientHeight,lip=H-Kh,on=app.dataset.view==='play'&&S.fing&&!G?.noHand;let any=false;for(const h of['R','L']){const t=on&&Kh?tips(h,at):null;if(!t){HP[h]=null;continue}any=true;const kw=K.kw,to=t.map(q=>({f:q.f,on:q.on,x:q.x*kw,y:q.b?Kh*(q.on?.46:.52):Kh*(.79+[.16,.04,0,.035,.1][q.f-1]*Math.min(1,kw/40))-(q.on?0:4)})),o=HP[h];HP[h]={to,Kh,H,lip,kw,at:o&&o.kw===kw&&o.H===H?o.at:to.map(q=>({x:q.x,y:q.y}))}}
+/* цель: координаты костяшек и кончиков в пикселях */
+function target(h,i){const p=pose(h,i);if(!p)return null;const Kh=kin.clientHeight,kw=K.kw,w=Math.min(kw*.66,36),sg=h==='R'?1:-1,cv=Math.min(1,Kh/(w*5.2)),cx=p.c*kw,bl=Object.values(p.on).filter(blk).length>0,ty=Kh*(bl?.49:.74),ky=ty+w*3.05*cv,t={cx,ky,w,on:{},x:{},y:{},f:{}};
+ for(let f=1;f<6;f++){const m=p.on[f],nat=[0,Math.min(Kh*.9,ty+w*1.25),ty+w*.18,ty,ty+w*.2,ty+w*.8][f];if(m!=null){t.on[f]=1;t.x[f]=wx(m)*kw;t.y[f]=blk(m)?Kh*(f===1?.47:.46):f===1?clamp(nat,Kh*.67,Kh*.88):clamp(nat,Kh*.65,Kh*.84)}else{t.x[f]=cx+REST[f]*sg*kw*(f===1?.9:.94);t.y[f]=nat+w*(f===1?.35:.42)}}return t}
+function drawHands(){const H=$('#piano').clientHeight,show=app.dataset.view==='play'&&S.fing&&!G?.noHand&&kin.clientHeight;let any=false;for(const h of['R','L']){const t=show?target(h,at):null;if(!t){HP[h]=null;continue}any=true;const o=HP[h];HP[h]={to:t,H,at:o&&o.H===H&&o.to.w===t.w?o.at:{cx:t.cx,ky:t.ky,x:{...t.x},y:{...t.y}}}}
  hands.classList.toggle('off',!any);if(any&&!hraf)hraf=requestAnimationFrame(moveHands)}
-function moveHands(){hraf=0;let s='',go=false;for(const h of['L','R']){const p=HP[h];if(!p)continue;p.at.forEach((a,i)=>{const t=p.to[i],dx=t.x-a.x,dy=t.y-a.y;if(Math.abs(dx)+Math.abs(dy)>.6){a.x+=dx*.3;a.y+=dy*.3;go=true}else{a.x=t.x;a.y=t.y}});s+=hand(h==='L',p)}const q=HP.R||HP.L;if(q)hin.innerHTML=HG(q.Kh*.72,q.H)+s;if(go)hraf=requestAnimationFrame(moveHands)}
-const HG=(a,b)=>`<defs><linearGradient id="hs" gradientUnits="userSpaceOnUse" x1="0" y1="${a}" x2="0" y2="${b}"><stop offset="0" stop-color="#ffe47d"/><stop offset=".5" stop-color="#ffd43f"/><stop offset="1" stop-color="#ffc926"/></linearGradient></defs>`;
-/* палец: суживается к кончику, чуть шире в суставе. a: основание, c: изгиб, b: кончик */
-function finger(a,c,b,w){const L=[],Rr=[],n=12,W=t=>w/2*(t<.12?1.04:1-.2*t+.07*Math.exp(-((t-.5)**2)/.012));let e;for(let i=0;i<=n;i++){const t=i/n,u=1-t,x=u*u*a[0]+2*u*t*c[0]+t*t*b[0],y=u*u*a[1]+2*u*t*c[1]+t*t*b[1],dx=2*u*(c[0]-a[0])+2*t*(b[0]-c[0]),dy=2*u*(c[1]-a[1])+2*t*(b[1]-c[1]),d=Math.hypot(dx,dy)||1,q=W(t);L.push([x+dy/d*q,y-dx/d*q]);Rr.push([x-dy/d*q,y+dx/d*q]);e=[dx/d,dy/d,q]}
- const P=p=>p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),[ex,ey,q]=e,r=Rr.at(-1),l=L.at(-1),k=q*1.32;return{d:`M${P(L)}C${l[0]+ex*k} ${l[1]+ey*k} ${r[0]+ex*k} ${r[1]+ey*k} ${r[0]} ${r[1]}L${P(Rr.reverse())}Z`,ang:Math.atan2(ex,-ey)*180/Math.PI,q}}
-function hand(left,p){const{Kh,H,lip,kw,to}=p,l=p.at.map((a,i)=>({...to[i],...a})).sort((a,b)=>a.x-b.x),fw=Math.min(kw*.64,34),th=left?4:0,F4=l.filter((_,i)=>i!==th),sd=left?1:-1,cx=F4.reduce((a,q)=>a+q.x,0)/4,half=clamp((F4[3].x-F4[0].x)/2*.86,fw*1.55,fw*2.1),ky=Kh+lip*.34,f=v=>v.toFixed(1);
- /* четыре пальца почти параллельны, костяшки дугой; большой выходит сбоку из основания ладони */
- const F=l.map((q,i)=>{const y=q.y+fw*.3;if(i===th){const a=[cx+sd*half*.55,H-lip*.12],c=[cx+sd*(half+fw*1.15),Kh+lip*.52];return{...q,y,...finger(a,c,[q.x,y],fw*1.16)}}const k=F4.indexOf(q),u=(k-1.5)/1.5*-sd,a=[cx+(k-1.5)/1.5*half,ky+(u<0?.05:.2)*u*u*lip],w=fw*[1,1.03,1,.88][sd<0?k:3-k];return{...q,y,a,...finger(a,[q.x+(a[0]-q.x)*.4,y+(a[1]-y)*.5],[q.x,y],w)}});
- const A=F.filter(q=>q.a),x0=A[0].a[0]-fw*.5,x1=A[3].a[0]+fw*.5,y0=A[0].a[1],y1=A[3].a[1],wr=half*.74;
- const palm=`M${f(x0)} ${f(y0)}C${f(x0+fw)} ${f(ky-fw*.55)} ${f(x1-fw)} ${f(ky-fw*.55)} ${f(x1)} ${f(y1)}C${f(x1+fw*.12)} ${f(y1+lip*.35)} ${f(cx+wr+fw*.3)} ${f(H-lip*.2)} ${f(cx+wr)} ${H+20}H${f(cx-wr)}C${f(cx-wr-fw*.3)} ${f(H-lip*.2)} ${f(x0-fw*.12)} ${f(y0+lip*.35)} ${f(x0)} ${f(y0)}Z`,T=F[th],R4=F.filter(q=>q!==T),col=left?'#9a55f0':'#2f7cf6',one=d=>`<path d="${d}" stroke="#e3a90c" stroke-width="1.6"/><path d="${d}" fill="url(#hs)"/>`;
- return`<g>${[palm,...F.map(q=>q.d)].map(d=>`<path d="${d}" fill="#6b4a00" opacity=".06" transform="translate(0 6)"/>`).join('')}${one(T.d)}${R4.map(q=>`<path d="${q.d}" stroke="#e3a90c" stroke-width="1.6"/>`).join('')}<path d="${palm}" stroke="#e3a90c" stroke-width="1.6"/>${R4.map(q=>`<path d="${q.d}" fill="url(#hs)"/>`).join('')}<path d="${palm}" fill="url(#hs)"/>${A.map(q=>`<path d="M${f(q.a[0]-fw*.24)} ${f(q.a[1]+fw*.1)}q${f(fw*.24)} ${f(-fw*.2)} ${f(fw*.48)} 0" fill="none" stroke="#e3a90c" stroke-width="1.5" stroke-linecap="round" opacity=".55"/>`).join('')}${F.map(q=>{const r=fw/2;return q.on?`<circle cx="${f(q.x)}" cy="${f(q.y)}" r="${f(Math.max(9,r*.96))}" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${f(q.x)}" y="${f(q.y+Math.max(9,r*.96)*.36)}" font-size="${f(Math.max(11,fw*.5))}" fill="#fff">${q.f}</text>`:`<rect x="${f(q.x-r*.5)}" y="${f(q.y-r*.95)}" width="${f(r)}" height="${f(r*1.15)}" rx="${f(r*.46)}" fill="#fff6d2" transform="rotate(${f(q.ang)} ${f(q.x)} ${f(q.y)})"/>`}).join('')}</g>`}
+function moveHands(){hraf=0;let s='',go=false;const ease=(a,k,to,q)=>{const d=to-a[k];if(Math.abs(d)>.4){a[k]+=d*q;go=true}else a[k]=to};for(const h of['L','R']){const p=HP[h];if(!p)continue;ease(p.at,'cx',p.to.cx,.26);ease(p.at,'ky',p.to.ky,.26);for(let f=1;f<6;f++){ease(p.at.x,f,p.to.x[f],.3);ease(p.at.y,f,p.to.y[f],.3)}s+=hand(h==='L',p)}
+ const q=HP.R||HP.L;if(q)hin.innerHTML=`<defs><linearGradient id="hs" gradientUnits="userSpaceOnUse" x1="0" y1="${kin.clientHeight*.7}" x2="0" y2="${q.H}"><stop offset="0" stop-color="#ffe588"/><stop offset=".5" stop-color="#ffd64a"/><stop offset="1" stop-color="#ffcb2e"/></linearGradient></defs>`+s;if(go)hraf=requestAnimationFrame(moveHands)}
+/* палец по дуге a-c-b. w0 у основания, w1 у кончика, чуть шире в суставе */
+function finger(a,c,b,w0,w1){const L=[],Rr=[],n=14;let e;for(let i=0;i<=n;i++){const t=i/n,u=1-t,x=u*u*a[0]+2*u*t*c[0]+t*t*b[0],y=u*u*a[1]+2*u*t*c[1]+t*t*b[1],dx=2*u*(c[0]-a[0])+2*t*(b[0]-c[0]),dy=2*u*(c[1]-a[1])+2*t*(b[1]-c[1]),d=Math.hypot(dx,dy)||1,q=(w0+(w1-w0)*t+w1*.05*Math.exp(-((t-.55)**2)/.01))/2;L.push([x+dy/d*q,y-dx/d*q]);Rr.push([x-dy/d*q,y+dx/d*q]);e=[dx/d,dy/d,q]}
+ const P=p=>p.map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L'),[ex,ey,q]=e,r=Rr.at(-1),l=L.at(-1),k=q*1.3;return{d:`M${P(L)}C${l[0]+ex*k} ${l[1]+ey*k} ${r[0]+ex*k} ${r[1]+ey*k} ${r[0]} ${r[1]}L${P(Rr.reverse())}Z`,ang:Math.atan2(ex,-ey)*180/Math.PI}}
+function hand(left,p){const{at:A,to:T,H}=p,w=T.w,sg=left?-1:1,f=v=>v.toFixed(1),X=u=>A.cx+u*w*sg,ky=A.ky,B={2:[X(-1.12),ky+w*.16],3:[X(-.06),ky],4:[X(.98),ky+w*.16],5:[X(1.92),ky+w*.6]},r=w/2,F=[];
+ for(const n of[5,4,3,2]){const a=B[n],b=[A.x[n],A.y[n]+r*.55];F.push({n,a,b,...finger(a,[a[0]+(b[0]-a[0])*.38,a[1]+(b[1]-a[1])*.5],b,w*(n===5?.94:1.04),w*(n===5?.8:.9))})}
+ /* большой: пястная кость внутри ладони, наружу выходят две фаланги */
+ const tb=[A.x[1],A.y[1]+r*.6],ta=[X(-.8),ky+w*3.2],tc=[X(-2.35),ky+w*1.5],th={n:1,b:tb,...finger(ta,tc,tb,w*1.5,w*.98)};
+ const palm=`M${f(X(-1.66))} ${f(ky+w*.3)}C${f(X(-1.1))} ${f(ky-w*.35)} ${f(X(1.2))} ${f(ky-w*.4)} ${f(X(2.4))} ${f(ky+w*.7)}C${f(X(2.62))} ${f(ky+w*2.2)} ${f(X(1.5))} ${f(ky+w*3.6)} ${f(X(1.5))} ${f(ky+w*5.4)}V${f(ky+w*12)}H${f(X(-1.3))}V${f(ky+w*5.4)}C${f(X(-1.3))} ${f(ky+w*3.8)} ${f(X(-1.8))} ${f(ky+w*1.6)} ${f(X(-1.66))} ${f(ky+w*.3)}Z`;
+ const ln='stroke="#dfa511" stroke-width="1.5" stroke-linejoin="round"',fill=d=>`<path d="${d}" fill="url(#hs)"/>`,col=left?'#9a55f0':'#2f7cf6',all=[th,...F];
+ return`<g>${[palm,...all.map(q=>q.d)].map(d=>`<path d="${d}" fill="#6b4a00" opacity=".055" transform="translate(0 5)"/>`).join('')}<path d="${palm}" ${ln}/><path d="${th.d}" ${ln}/>${fill(th.d)}${F.map(q=>`<path d="${q.d}" ${ln}/>`+fill(q.d)).join('')}${fill(palm)}${F.map(q=>`<path d="M${f(q.a[0]-w*.22)} ${f(q.a[1]+w*.12)}q${f(w*.22)} ${f(-w*.17)} ${f(w*.44)} 0" fill="none" ${ln} stroke-linecap="round" opacity=".5"/>`).join('')}${all.map(q=>{const[x,y]=q.b;if(!T.on[q.n])return`<rect x="${f(x-r*.42)}" y="${f(y-r*.98)}" width="${f(r*.84)}" height="${f(r*1.05)}" rx="${f(r*.4)}" fill="#fff4c9" transform="rotate(${f(q.ang)} ${f(x)} ${f(y)})"/>`;const R=Math.max(8.5,r*.86);return`<circle cx="${f(x)}" cy="${f(y)}" r="${f(R)}" fill="${col}" stroke="#fff" stroke-width="2"/><text x="${f(x)}" y="${f(y+R*.37)}" font-size="${f(R*1.08)}" fill="#fff">${q.n}</text>`}).join('')}</g>`}
 
-/* ---------- ноты над клавишами: видна текущая и несколько следующих ---------- */
-const LN={s:[],els:new Map()},RH=42;
-function lanes(steps){LN.s=steps;LN.els.clear();$('#lanes')?.remove();const o=el('div');o.id='lanes';o.style.setProperty('--rh',RH+'px');const a=el('div');a.id='lin';o.append(a);body.append(o);a.dx=o.getBoundingClientRect().left-$('#keys').getBoundingClientRect().left;pan((K.off+K.x0)/K.kw)}
-function reveal(i){const box=$('#lin');if(!box)return;const rows=clamp(Math.floor(box.clientHeight/RH),1,4),vis=new Map();for(let r=0;r<rows;r++)for(const n of LN.s[i+r]||[])if(!n.done)vis.set(n,r);for(const[n,d]of LN.els)if(!vis.has(n)){LN.els.delete(n);d.classList.add('hit');setTimeout(()=>d.remove(),320)}
- for(const[n,r]of vis){let d=LN.els.get(n);if(!d){d=el('div','nt'+(n.h==='L'?' l':''),S.names?n.nm:'');d.style.setProperty('--x',wx(n.m));box.append(d);LN.els.set(n,d)}d.style.setProperty('--r',r);d.classList.toggle('cur',!r)}}
+/* ---------- ноты входят в клавишу: длина прямоугольника показывает, сколько держать ---------- */
+const LN={l:[],pps:60,els:new Map(),pos:0};
+/* плотность: чтобы соседние ноты не слипались */
+const speedOf=steps=>{const d=[];for(let i=1;i<steps.length;i++)d.push(steps[i][0].t-steps[i-1][0].t);d.sort((a,b)=>a-b);const m=d[d.length>>1]||.5,h=body.clientHeight||200;return clamp(46/Math.max(.05,m),h/6,420)};
+function lanes(steps){LN.l=steps.flat().sort((a,b)=>a.t-b.t);LN.pps=speedOf(steps);LN.els.clear();$('#lanes')?.remove();const o=el('div');o.id='lanes';const a=el('div'),b=el('div');a.id='lin';b.id='ly';a.append(b);o.append(a);body.append(o);a.dx=o.getBoundingClientRect().left-$('#keys').getBoundingClientRect().left;pan((K.off+K.x0)/K.kw)}
+function fall(pos){LN.pos=pos;const y=$('#ly');if(!y)return;const h=y.parentNode.clientHeight,top=pos+h/LN.pps;y.style.transform=`translateY(${pos*LN.pps}px)`;for(const[n,d]of LN.els)if(n.e<pos-.05||n.t>top+1){d.remove();LN.els.delete(n)}
+ for(const n of LN.l){if(n.t>top-.12*h/LN.pps)break;if(n.e<=pos||LN.els.has(n))continue;const hgt=Math.max(20,(n.e-n.t)*LN.pps-4),bk=blk(n.m),up=bk&&K.kw<46;/* на узкой чёрной имя вдоль ноты */const d=el('div','nt'+(n.h==='L'?' l':'')+(bk?' bk':'')+(up?' up':''),S.names&&K.kw>=22&&(!up||hgt>=38)?n.nm:'');d.style.cssText=`--x:${wx(n.m)};bottom:${n.t*LN.pps}px;height:${hgt}px`;y.append(d);LN.els.set(n,d);if(n.done)d.classList.add('hit')}}
+const mark=g=>{for(const[n,d]of LN.els)d.classList.toggle('cur',g.includes(n))};
 
 /* ---------- нотный стан ---------- */
 let stP=-1;const stBox=()=>{let s=$('#staff');if(!S.staff||!E.P){s?.remove();stP=-1;return null}if(!s){s=el('div');s.id='staff';body.prepend(s);stP=-1}return s};
@@ -87,11 +97,13 @@ let lastOk=0;
 function play(steps,{mode='lanes',blind=false,draw=null,noHand=false,noNames=false,prog=null,loud=true}={}){const r=run;return live(new Promise(done=>{
  const P={s:steps,i:0,err:0,log:[],bad:-1,first:0,need:new Set(),noHand,noNames,blind,done};G=P;sus=false;setHands(steps);
  P.build=()=>{if(mode==='lanes'){body.querySelector('.mid')?.remove();stBox();lanes(steps)}P.show(true)};
- P.show=again=>{const g=steps[P.i];if(!g)return;if(!again)P.need=new Set(g.map(n=>n.m));at=P.i;act=!blind;const left=g.filter(n=>P.need.has(n.m));follow(g);paint(blind&&P.bad!==P.i?[]:left);if(mode==='lanes'){staff(g[0].bar??0,g);reveal(P.i)}else if(draw)body.innerHTML=draw(P.i,P.bad===P.i);drawHands();prog?.(P.i/steps.length)};
+ P.show=again=>{const g=steps[P.i];if(!g)return;if(!again)P.need=new Set(g.map(n=>n.m));at=P.i;act=!blind;const left=g.filter(n=>P.need.has(n.m));follow(g);paint(blind&&P.bad!==P.i?[]:left);if(mode==='lanes'){staff(g[0].bar??0,g);mark(g)}else if(draw)body.innerHTML=draw(P.i,P.bad===P.i);drawHands();prog?.(P.i/steps.length)};
  for(const n of steps.flat())n.done=0;P.need=new Set(steps[0].map(n=>n.m));label();P.build();
- P.next=()=>{const g=steps[P.i];for(const n of g)n.done=1;if(P.bad!==P.i)P.first++;const fixed=P.bad===P.i;P.i++;B.hop=now()+.36;
+ /* верная нота утекает в клавишу, следующая подъезжает */
+ let pos=steps[0][0].t-.6,last=now();const tick=()=>{if(r!==run||G!==P&&P.i<steps.length)return;const t=now(),dt=Math.min(.05,t-last);last=t;if(mode==='lanes'){const end=steps.at(-1),to=steps[P.i]?.[0].t??Math.max(...end.map(n=>n.e))+.1;if(P.i>=steps.length&&pos>=to-.02)return;pos+=(to-pos)*(1-Math.exp(-dt*6.5));fall(pos);mark(steps[P.i]||[])}requestAnimationFrame(tick)};tick();
+ P.next=()=>{const g=steps[P.i];for(const n of g){n.done=1;LN.els.get(n)?.classList.add('hit')}if(P.bad!==P.i)P.first++;const fixed=P.bad===P.i;P.i++;B.hop=now()+.36;
   if(fixed&&loud){ok(700);speak(line('fix'))}else if(now()-lastOk>.8&&app.dataset.mood!=='ok'){lastOk=now();mood('ok',240)}
-  if(P.i>=steps.length){reveal(P.i);G=null;paint();prog?.(1);setTimeout(()=>done({err:P.err,log:P.log,first:P.first}),520)}else P.show()};
+  if(P.i>=steps.length){G=null;paint();prog?.(1);setTimeout(()=>done({err:P.err,log:P.log,first:P.first}),520)}else P.show()};
  if(S.demo)robot(P,r)}))}
 function hit(m,src){const P=G;if(!P)return;const g=P.s[P.i];if(!P.need.has(m)){if(!g.some(n=>n.m===m))wrong(m,src);return}P.need.delete(m);flash(m,'good');key(m)?.classList.remove('want','l');if(!P.need.size)P.next()}
 function wrong(m){const P=G,w=P.s[P.i].filter(n=>P.need.has(n.m)).sort((a,b)=>Math.abs(a.m-m)-Math.abs(b.m-m))[0];if(!w)return;flash(m,'bad',900);if(P.bad!==P.i){P.bad=P.i;P.err++;P.log.push([(w.bar??0)+1,w.nm,nm(m)])}const h=toward(w.m,w.nm,m)[0]+'.';
@@ -102,13 +114,13 @@ async function robot(P,r){const bad=new Set([2,5]);await sleep(1200);while(r===r
 /* ---------- Яна играет сама ---------- */
 const live2=new Set();let ltok=0;
 const quiet=()=>{ltok++;const c=E.ctx();if(c)for(const s of live2)try{s.g.gain.cancelScheduledValues(c.currentTime);s.g.gain.setTargetAtTime(0,c.currentTime,.03);s.stop(c.currentTime+.2)}catch(e){}live2.clear();kin.querySelectorAll('.hot').forEach(k=>k.classList.remove('hot','l'))};
-function demoPlay(bars,steps,prog){quiet();const my=ltok;return live(new Promise(async done=>{const c=E.audio();try{await E.load()}catch(e){speak('Звук не загрузился. Проверь интернет.')}if(my!==ltok)return;const k=S.tempo,{q,end,place}=E.ribbon(bars,{hand:S.hand,k,pedal:S.pedal,alive:S.alive});for(const n of E.P.all)n.done=0;sus=true;setHands(steps);act=true;body.querySelector('.mid')?.remove();stBox();lanes(steps);reveal(0);label();
- const real=c.state==='running',clock=()=>real?c.currentTime:now(),lead=.8,t0=clock()+lead;let i=0,j=0,g=-1;const on=[];
+function demoPlay(bars,steps,prog){quiet();const my=ltok;return live(new Promise(async done=>{const c=E.audio();try{await E.load()}catch(e){speak('Звук не загрузился. Проверь интернет.')}if(my!==ltok)return;const k=S.tempo,{q,end,place}=E.ribbon(bars,{hand:S.hand,k,pedal:S.pedal,alive:S.alive});for(const n of E.P.all)n.done=0;sus=true;setHands(steps);act=true;body.querySelector('.mid')?.remove();stBox();lanes(steps);label();
+ const real=c.state==='running',clock=()=>real?c.currentTime:now(),lead=1,t0=clock()+lead;let i=0,j=0,g=-1;const on=[];
  const feed=()=>{if(my!==ltok)return;const t=(clock()-t0+1.3)*k;while(i<q.length&&q[i].t<t){const x=q[i++];if(!real||!E.ready())continue;const s=E.strike(x.n.m,Math.min(1,x.n.v),t0+x.t/k,t0+x.r/k);live2.add(s);s.onended=()=>live2.delete(s)}setTimeout(feed,250)};feed();
  const tick=()=>{if(my!==ltok)return;const t=(clock()-t0-(real&&c.outputLatency||0))*k,pos=place(t);for(let a=on.length-1;a>=0;a--)if(on[a].x<=t){key(on[a].m)?.classList.remove('hot','l');on.splice(a,1)}
   while(j<q.length&&q[j].t<=t){const y=q[j++],e=key(y.n.m);e?.classList.add('hot');e?.classList.toggle('l',y.n.h==='L');on.push({m:y.n.m,x:Math.max(y.t+.05,y.e-.05)})}
-  if(!steps[g+1]||g>=0&&steps[g][0].t>pos+.02)g=steps.findLastIndex(s=>s[0].t<=pos+.02);let ch=false;while(steps[g+1]&&steps[g+1][0].t<=pos+.02){g++;ch=true}if(ch){at=g;reveal(g);follow(steps[g]);drawHands();staff(steps[g][0].bar,steps[g]);B.hop=now()+.36}
-  prog?.(Math.min(1,t/end));if(t>end+.4*k){quiet();return done()}requestAnimationFrame(tick)};tick()}))}
+  if(!steps[g+1]||g>=0&&steps[g][0].t>pos+.02)g=steps.findLastIndex(s=>s[0].t<=pos+.02);let ch=false;while(steps[g+1]&&steps[g+1][0].t<=pos+.02){g++;ch=true}if(ch){at=g;follow(steps[g]);drawHands();staff(steps[g][0].bar,steps[g]);B.hop=now()+.36}
+  fall(pos);mark(on.length&&g>=0?LN.l.filter(n=>n.t<=pos+.02&&n.e>pos):[]);prog?.(Math.min(1,t/end));if(t>end+.4*k){quiet();return done()}requestAnimationFrame(tick)};tick()}))}
 
 /* ---------- слышим настоящее пианино ---------- */
 let pm=null,mute=0,midi=false;const micUI=()=>{const l=$('#lvl');if(l)l.hidden=!pm};
@@ -203,8 +215,8 @@ async function setSrc(v,talk){S.src=v;if(v!=='mic')micOff();const r=v==='mic'?aw
 
 /* ---------- урок ---------- */
 const bars=(n,k)=>{const m=Math.min(n,24);$('#prog').innerHTML=Array.from({length:m},(_,i)=>`<i><b class="${i===Math.floor(k*m/n)?'now':''}" style="width:${i<Math.floor(k*m/n)?100:0}%"></b></i>`).join('')},setProg=v=>{const b=$('#prog b.now');if(b)b.style.width=v*100+'%'};
-/* какие клавиши показать: ноты отрывка и место под все пальцы */
-const span=steps=>{const ms=steps.flat().map(n=>n.m),W=[...WI.keys()];let a=Math.min(...ms),b=Math.max(...ms),x0=99,x1=0;setHands(steps);if(S.fing)for(let i=0;i<steps.length;i++)for(const h of['R','L'])for(const t of tips(h,i)||[]){x0=Math.min(x0,t.x);x1=Math.max(x1,t.x)}const w0=wx(a),w1=wx(b);if(x0<w0)a=W[clamp(Math.floor(Math.max(x0,w0-3)),0,51)];if(x1>w1)b=W[clamp(Math.floor(Math.min(x1,w1+3)),0,51)];return[a,b]};
+/* какие клавиши показать: ноты отрывка и место под руку целиком */
+const span=steps=>{const ms=steps.flat().map(n=>n.m),W=[...WI.keys()];let a=Math.min(...ms),b=Math.max(...ms);setHands(steps);if(S.fing){const c=[...SH.R,...SH.L].map(x=>x.c),x0=Math.min(...c)-2.3,x1=Math.max(...c)+2.3,w0=wx(a),w1=wx(b);if(x0<w0)a=W[clamp(Math.floor(Math.max(x0,w0-3)),0,51)];if(x1>w1)b=W[clamp(Math.floor(Math.min(x1,w1+3)),0,51)]}return[a,b]};
 const stage=r=>{view('play');setRange(...r)};
 const group=st=>{const s=[];for(const n of E.P.all)if(n.bar>=st.a&&n.bar<=st.b&&(st.h==='B'||n.h===st.h)){const g=s.at(-1);if(g&&n.t-g[0].t<.012)g.push(n);else s.push([n])}return s};
 /* st: {a,b,h} такты и рука; full: вся пьеса; task: домашнее задание */
@@ -276,5 +288,5 @@ async function route(){const h=decodeURIComponent(location.hash.slice(1));if(h)h
  if(q){if(app.dataset.view==='hello'&&!body.children.length)start(hello);try{if(!q[2])return homeworkSheet();if(q[1]==='hw'){const n=await H.take(q[2]);return homeworkSheet(null,n?'Новых заданий: '+n:'Эти задания уже есть.')}return homeworkSheet(await H.result(q[2]))}catch(e){return homeworkSheet(null,'Ссылка не прочиталась. Попроси прислать её ещё раз.')}}
  if(h){const[p,t]=h.split('~'),k=t&&H.find(t);if(E.info(p))return start(()=>k?task(k):plan(p))}start(hello)}
 try{await E.library()}catch(e){cap.innerHTML='<span>Пьесы не загрузились. Проверь интернет и обнови страницу.</span>';throw e}
-window.Yana={E,S,A,start,plan,lesson,understand,press,get G(){return G},get ST(){return ST},get LS(){return LS}};
+window.Yana={pose:i=>({at,HP,ALLS,SH}),E,S,A,start,plan,lesson,understand,press,get G(){return G},get ST(){return ST},get LS(){return LS}};
 addEventListener('hashchange',()=>location.hash.length>1&&route());route();
